@@ -87,7 +87,7 @@ def make_task(url, expected):
     return Task.model_validate({
         "url": url,
         "goal": f"Open the detail page for the book titled {expected['title']!r}.",
-        "max_steps": 1,
+        "max_steps": 1, "routing": "model_only",
         "contract": {"selector": ".product_main h1", "contains": expected["title"],
                      "fields": {"title": ".product_main h1", "price": ".product_main .price_color"},
                      "expected": {"title": expected["title"], "price": expected["price"]}}

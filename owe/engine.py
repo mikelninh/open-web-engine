@@ -38,6 +38,7 @@ class Task(BaseModel):
     contract: Contract
     plan: list[Action] = Field(default_factory=list,max_length=20)
     max_steps: int = Field(default=10,ge=1,le=20)
+    routing: Literal['hybrid','model_only'] = 'hybrid'
     use_skill: bool = True
     learn: bool = True
     transfer_family: str = Field(default='',max_length=100,pattern=r'^[a-zA-Z0-9_.-]*$')
@@ -125,7 +126,7 @@ class Browser:
         try: self.browser.close()
         finally: self.p.stop()
     def snapshot(self):
-        return {'url':self.page.url,'title':self.page.title(),'text':self.page.locator('body').inner_text()[:10000], 'elements':self.page.locator('a,button,input').evaluate_all("els=>els.slice(0,200).map(e=>({tag:e.tagName,id:e.id,text:e.innerText?.slice(0,150),name:e.getAttribute('name'),type:e.getAttribute('type'),href:e.getAttribute('href'),title:e.getAttribute('title')}))")}
+        return {'url':self.page.url,'title':self.page.title(),'text':self.page.locator('body').inner_text()[:10000], 'elements':self.page.locator('a,button,input').evaluate_all("els=>els.slice(0,200).map(e=>({tag:e.tagName,id:e.id,text:e.innerText?.slice(0,150),name:e.getAttribute('name'),type:e.getAttribute('type'),href:e.getAttribute('href'),title:e.getAttribute('title'),visible:!!(e.getClientRects().length && getComputedStyle(e).visibility==='visible' && !e.closest('[hidden],[aria-hidden=true]')),download:e.hasAttribute('download')}))")}
     def step(self,a):
         if a.op=='goto':
             check_url(a.value,self.o); self.page.goto(a.value,wait_until='domcontentloaded',timeout=12000)
@@ -175,7 +176,8 @@ def llm_action(t,snapshot,trace):
 
 def run_task(t,store,emit=lambda e:None,planner=llm_action,browser_factory=None):
     browser_factory=browser_factory or Browser
-    start=time.monotonic(); total_calls=0; events=[]
+    from .router import choose_route
+    start=time.monotonic(); total_calls=0; deterministic_actions=0; routing_calls=0; events=[]
     def event(**e): events.append(e); emit(e)
     cached=store.get(t) if t.use_skill else None
     if cached is not None and len(cached)>t.max_steps: cached=None
@@ -197,12 +199,25 @@ def run_task(t,store,emit=lambda e:None,planner=llm_action,browser_factory=None)
                                 store.success(t,actions)
                                 if portable and all(a is not None for a in portable): store.save_transfer(t,portable)
                             event(type='verified',mode=mode)
-                            return {'status':'succeeded','mode':mode,**result,'steps':len(actions),'model_calls':total_calls,'seconds':round(time.monotonic()-start,3),'events':events}
+                            return {'status':'succeeded','mode':mode,**result,'steps':len(actions),'model_calls':total_calls,'deterministic_actions':deterministic_actions,'routing_calls':routing_calls,'seconds':round(time.monotonic()-start,3),'events':events}
                     if i>=t.max_steps or (plan is not None and i>=len(plan)): raise ValueError('contract not met: '+last)
                     if plan is None:
-                        total_calls+=1; a=planner(t,b.snapshot(),trace)
-                    else: a=plan[i]
-                    actions.append(a); record={'op':a.op,'selector':a.selector}; trace.append(record); event(type='action',**record)
+                        observation=b.snapshot()
+                        decision=None
+                        if t.routing=='hybrid':
+                            routing_calls+=1
+                            decision=choose_route(t.goal,t.url,observation,trace)
+                            event(type='route',strategy='deterministic' if decision.action else 'model',reason=decision.reason)
+                        if decision and decision.action:
+                            a=decision.action; deterministic_actions+=1; strategy='deterministic'
+                        else:
+                            total_calls+=1; a=planner(t,observation,trace); strategy='model'
+                    else: a=plan[i]; strategy=mode
+                    actions.append(a); record={'op':a.op,'selector':a.selector,'strategy':strategy}
+                    if a.op=='goto': record['navigation_url']=a.value
+                    trace.append(record)
+                    # Keep navigation URLs out of route events; traces retain them only for bounded replanning.
+                    event(type='action',op=a.op,selector=a.selector,strategy=strategy)
                     try:
                         if t.transfer_family:
                             try: portable.append(b.portable(a))
@@ -214,7 +229,7 @@ def run_task(t,store,emit=lambda e:None,planner=llm_action,browser_factory=None)
         except Exception as exc:
             event(type='attempt_failed',mode=mode,error=str(exc)[:500])
             if mode=='replay': store.failure(t)
-    return {'status':'failed','model_calls':total_calls,'seconds':round(time.monotonic()-start,3),'events':events}
+    return {'status':'failed','model_calls':total_calls,'deterministic_actions':deterministic_actions,'routing_calls':routing_calls,'seconds':round(time.monotonic()-start,3),'events':events}
 
 def search(q,limit=10):
     base=os.getenv('OWE_SEARXNG_URL')
