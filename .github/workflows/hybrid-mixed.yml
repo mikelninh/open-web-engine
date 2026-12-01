@@ -1,0 +1,30 @@
+name: Live hybrid model fallback
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'benchmarks/hybrid_mixed.py'
+      - '.github/workflows/hybrid-mixed.yml'
+permissions:
+  contents: read
+jobs:
+  mixed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - run: playwright install --with-deps chromium
+      - name: Install CPU inference dependencies
+        run: |
+          pip install 'torch>=2.6,<3' --index-url https://download.pytorch.org/whl/cpu
+          pip install 'transformers>=4.49,<5'
+      - run: python -m benchmarks.hybrid_mixed
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hybrid-mixed-results
+          path: hybrid-mixed.json
