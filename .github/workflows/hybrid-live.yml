@@ -1,0 +1,29 @@
+name: Live hybrid routing
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'owe/router.py'
+      - 'benchmarks/hybrid_live.py'
+      - '.github/workflows/hybrid-live.yml'
+permissions:
+  contents: read
+jobs:
+  hybrid:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - run: python -m pytest -q tests/test_router.py
+      - run: playwright install --with-deps chromium
+      - name: Evaluate deterministic coverage and verified replay
+        run: python -m benchmarks.hybrid_live
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hybrid-live-results
+          path: hybrid-live.json
