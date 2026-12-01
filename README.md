@@ -4,6 +4,10 @@
 
 An experimental MIT-licensed, self-hostable web execution engine with verified workflow memory, replay and repair. Target: a credible alternative to TinyFish, measured on reproducible tasks.
 
+## Free browser skills pilot
+
+[Try the desktop Chrome/Edge preview](extension/README.md): local page extraction, CSV export, private field replay, manual comparison and optional feedback. No API key, account or backend. [Passing extraction and export tests](https://github.com/mikelninh/open-web-engine/actions/runs/46768066956). Store installation, live user testing, shared skill registry and paid scheduling remain future work.
+
 ## Evidence
 
 | Experiment | Fresh success | Verified replay |
