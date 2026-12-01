@@ -15,7 +15,7 @@ class Route:
     reason: str
 
 # Full grammar only. Never infer intent from a substring of a more complex goal.
-GRAMMAR = re.compile(r"Open the (?P<kind>detail page for the book|link) titled (?P<label>.+)\.")
+GRAMMAR = re.compile(r"""Open the (?P<kind>detail page for the book|link) titled (?P<label>'(?:[^'\\\r\n]|\\.)*'|"(?:[^"\\\r\n]|\\.)*")\.""")
 BOOK_PATH = re.compile(r"/catalogue/[^/]+/index\.html")
 BLOCKED_SEGMENT = re.compile(r"(?:^|[/_-])(?:logout|signout|delete|remove|checkout|purchase|buy|unsubscribe|confirm|submit|cart|basket|account|admin)(?:$|[/_.-])", re.I)
 
