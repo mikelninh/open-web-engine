@@ -1,0 +1,35 @@
+name: Live model-assisted learning
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'owe/engine.py'
+      - 'owe/explore.py'
+      - 'benchmarks/live_learning.py'
+      - 'tests/test_imported_engine.py'
+      - '.github/workflows/live-learning.yml'
+permissions:
+  contents: read
+jobs:
+  learning:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - run: python -m pytest -q tests/test_imported_engine.py
+      - run: playwright install --with-deps chromium
+      - name: Install CPU inference dependencies
+        run: |
+          pip install 'torch>=2.6,<3' --index-url https://download.pytorch.org/whl/cpu
+          pip install 'transformers>=4.49,<5'
+      - name: Run 10 live cold and warm tasks
+        run: python -m benchmarks.live_learning
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: live-learning-results
+          path: live-learning.json
