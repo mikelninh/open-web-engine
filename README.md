@@ -16,6 +16,17 @@ The larger model solved 9/10 original cases and 7/10 additional cases. Both mode
 
 [Evidence ledger](docs/live-baseline-results.md) · [Cloud regression run](https://github.com/mikelninh/open-web-engine/actions/runs/46654505373) · [Release gate tracker](https://github.com/mikelninh/open-web-engine/issues/1)
 
+## Hybrid routing (new)
+
+The engine defaults to a memory-first, conservative hybrid planner. Exact-task replay and eligible semantic transfer precede deterministic routing; unsupported or ambiguous intents invoke the configured model. All paths must satisfy the verification contract.
+
+- Example supported goal: `Open the detail page for the book titled 'A Light in the Attic'.`
+- Use `routing: "model_only"` for model ablations.
+- Inspect `routing_calls`, `deterministic_actions`, `model_calls`, and route reasons in the result.
+- [Policy, limitations and live experiments](docs/hybrid-routing.md)
+
+The router's current grammar is intentionally narrow. It is not a general language interpreter or a security boundary.
+
 ## Run privately
 
 Python 3.12 recommended.
