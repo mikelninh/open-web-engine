@@ -60,3 +60,24 @@ def test_housing_capture_fixture():
         assert [(r["rent"],r["rooms"],r["eligibility"]) for r in result["rows"]]==[(902.65,2,"no_wbs_explicit"),(1019.98,3,"restricted_or_check")]
         assert all(r["rentMinimum"] for r in result["rows"])
         b.close()
+
+def test_installed_extension_workspace(tmp_path):
+    with sync_playwright() as p:
+        directory=str(ROOT/"extension")
+        ctx=p.chromium.launch_persistent_context(str(tmp_path/"profile"),channel="chromium",headless=True,args=["--disable-extensions-except="+directory,"--load-extension="+directory])
+        try:
+            page=ctx.pages[0]
+            page.goto("chrome://extensions/")
+            page.wait_for_function("""()=>{const m=document.querySelector('extensions-manager');const l=m?.shadowRoot?.querySelector('extensions-item-list');return !!l?.shadowRoot?.querySelector('extensions-item')}""")
+            extension_id=page.evaluate("""()=>{const l=document.querySelector('extensions-manager').shadowRoot.querySelector('extensions-item-list');const items=[...l.shadowRoot.querySelectorAll('extensions-item')];const item=items.find(i=>i.data?.name?.includes('Open Web'));return item?.data?.id||item?.id}""")
+            assert extension_id
+            url=f"chrome-extension://{extension_id}/scout.html"
+            page.goto(url)
+            page.wait_for_function("typeof chrome.storage.session !== 'undefined'")
+            capture={"version":1,"kind":"homes","source":SOURCE,"capturedAt":"2026-01-01T10:00:00Z","rows":[{"title":"Test capture","url":"https://www.gewobag.de/test-one","location":"Berlin","rent":900,"rentMinimum":True,"rooms":2}]}
+            page.evaluate("d=>chrome.storage.session.set({homeCapture:d})",capture)
+            page.reload()
+            page.wait_for_selector("#homeresults .result")
+            assert "Test capture" in page.locator("#homeresults").inner_text()
+            assert page.evaluate("async()=>!(await chrome.storage.session.get('homeCapture')).homeCapture")
+        finally:ctx.close()

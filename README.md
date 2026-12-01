@@ -4,6 +4,12 @@
 
 An experimental MIT-licensed, self-hostable web execution engine with verified workflow memory, replay and repair. Target: a credible alternative to TinyFish, measured on reproducible tasks.
 
+## Three scouts: Berlin outcome pilot
+
+[Try the public preview](https://mikelninh.github.io/open-web-scout/) · [Setup and pilot guide](public/scout/README.md) · [10-person outcome tracker](https://github.com/mikelninh/open-web-engine/issues/2).
+
+Free, no payment or telemetry. Home Scout uses a user-triggered capture of one supported landlord site; Job Scout filters Arbeitnow's first public feed page; Change Scout compares explicitly saved snapshots. These are decision-support tools, not guaranteed home/job acquisition.
+
 ## Free browser skills pilot
 
 [Try the desktop Chrome/Edge preview](extension/README.md): local page extraction, CSV export, private field replay, manual comparison and optional feedback. No API key, account or backend. [Passing extraction and export tests](https://github.com/mikelninh/open-web-engine/actions/runs/46768066956). Store installation, live user testing, shared skill registry and paid scheduling remain future work.
