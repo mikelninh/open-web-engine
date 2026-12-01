@@ -1,0 +1,59 @@
+name: Network-enabled validation
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'owe/**'
+      - 'tests/**'
+      - 'benchmarks/**'
+      - 'Dockerfile'
+      - 'requirements.txt'
+      - '.github/workflows/validate-live.yml'
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - run: playwright install --with-deps chromium
+      - name: Full regression suite
+        run: |
+          set -o pipefail
+          python -m pytest -q | tee pytest-network.txt
+        shell: bash
+      - name: Matched public-site smoke test
+        if: always()
+        run: python -m benchmarks.live_fetch --require-pass > live-fetch-network.json
+      - name: Frozen reference preflight (no LLM)
+        if: always()
+        run: python -m benchmarks.books100 --limit 100 --require-pass --output books100-preflight.json
+      - name: Transfer benchmark
+        if: always()
+        run: python -m benchmarks.transfer_suite --workers 3 --require-pass --output transfer-network.json
+      - name: Docker build and local-only health smoke
+        if: always()
+        run: |
+          set -euo pipefail
+          docker build -t owe-validation .
+          docker run -d --name owe-ci -p 127.0.0.1:8000:8000 owe-validation
+          trap 'docker logs owe-ci; docker rm -f owe-ci' EXIT
+          for i in {1..20}; do
+            if curl -fsS http://127.0.0.1:8000/health; then exit 0; fi
+            sleep 1
+          done
+          exit 1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: validation-evidence
+          path: |
+            pytest-network.txt
+            live-fetch-network.json
+            books100-preflight.json
+            transfer-network.json

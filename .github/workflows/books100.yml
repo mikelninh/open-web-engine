@@ -1,0 +1,49 @@
+name: Books100 live agent benchmark
+on:
+  workflow_dispatch:
+    inputs:
+      execute:
+        description: 'Enable potentially billed LLM calls (explicit opt-in)'
+        type: boolean
+        default: false
+      limit:
+        description: 'Number of tasks (1–100)'
+        type: number
+        default: 5
+      call_budget:
+        description: 'Maximum number of LLM calls'
+        type: number
+        default: 30
+permissions:
+  contents: read
+jobs:
+  evaluate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      OWE_LLM_URL: ${{ secrets.OWE_LLM_URL }}
+      OWE_LLM_MODEL: ${{ vars.OWE_LLM_MODEL }}
+      OWE_LLM_KEY: ${{ secrets.OWE_LLM_KEY }}
+      EXECUTE: ${{ inputs.execute }}
+      LIMIT: ${{ inputs.limit }}
+      CALL_BUDGET: ${{ inputs.call_budget }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - run: playwright install --with-deps chromium
+      - run: python -m pytest -q tests/test_books100.py
+      - name: Run benchmark
+        shell: bash
+        run: |
+          set -euo pipefail
+          args=()
+          if [[ "$EXECUTE" == true ]]; then args+=(--execute); fi
+          python -m benchmarks.books100 --limit "$LIMIT" --call-budget "$CALL_BUDGET" "${args[@]}" --output books100-results.json --require-pass
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: books100-results
+          path: books100-results.json
