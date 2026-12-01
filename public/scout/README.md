@@ -1,7 +1,7 @@
 # Open Web · Three scouts pilot
 
 ## Try it
-Download the repository ZIP from [GitHub](https://github.com/mikelninh/open-web-engine). Extract it and open `public/scout/index.html` in a browser. If the job feed blocks a file URL, serve the repo locally with `python -m http.server 8080` and open http://localhost:8080/public/scout/. No model key or backend required. Install the `extension` folder via Chrome/Edge developer mode to capture Gewobag listings.
+Download the repository ZIP from [GitHub](https://github.com/mikelninh/open-web-engine). Extract it and open `public/scout/index.html` in a browser. If the job feed blocks a file URL, serve the repo locally with `python -m http.server 8080` and open http://localhost:8080/public/scout/. No model key or backend required. Install the `extension` folder via Chrome/Edge developer mode. Use its Open scouts button for a full-page private workspace. On Gewobag, Capture home listings opens a populated shortlist automatically; the public website can also import the earlier JSON capture format.
 
 Home Scout is a guided, user-initiated capture/filter/shortlist workflow, not a fully autonomous housing search. It reads visible listing cards only on Gewobag's public rental listing page; other official providers are linked for manual search. Captured minimum rents and unknown restrictions are flagged. The source's native filters and alerts remain useful. No automated submissions, accounts, scraping farm or background monitoring.
 

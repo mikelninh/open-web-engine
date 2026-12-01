@@ -1,0 +1,33 @@
+name: Scout product proof
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'public/scout/**'
+      - 'extension/housing.js'
+      - 'extension/scout.*'
+      - 'tests/test_scout.py'
+      - 'benchmarks/scout_live.py'
+      - '.github/workflows/scouts.yml'
+permissions:
+  contents: read
+jobs:
+  product:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install 'pytest>=8,<10' 'playwright>=1.48,<2'
+      - run: playwright install --with-deps chromium
+      - name: Product UX and capture tests
+        run: python -m pytest -q tests/test_scout.py
+      - name: Live source proof
+        run: python -m benchmarks.scout_live
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: scout-live-proof
+          path: scout-live.json

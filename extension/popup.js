@@ -36,4 +36,6 @@ $("feedback").onclick=()=>{if(!$("useful").value||!$("pay").value){status("Choos
 refresh();
 
 import {captureHomes} from "./housing.js";
-$("homes").onclick=async()=>{if(busy)return;busy=true;$("homes").disabled=true;try{const t=await tab();const [{result:r}]=await chrome.scripting.executeScript({target:{tabId:t.id},func:captureHomes});if(!r?.rows?.length){status(r?.reason||"No listings captured.");return}download("openweb-homes.json",JSON.stringify(r,null,2),"application/json");status(r.rows.length+" home candidates exported. Import this file into Home Scout. "+r.rejected+" cards could not be parsed.");}catch(e){status(String(e.message||e))}finally{busy=false;$("homes").disabled=false}};
+$("homes").onclick=async()=>{if(busy)return;busy=true;$("homes").disabled=true;try{const t=await tab();const [{result:r}]=await chrome.scripting.executeScript({target:{tabId:t.id},func:captureHomes});if(!r?.rows?.length){status(r?.reason||"No listings captured.");return}await chrome.storage.session.set({homeCapture:r});await chrome.tabs.create({url:chrome.runtime.getURL("scout.html")});status(r.rows.length+" home candidates captured. "+r.rejected+" cards could not be parsed.");}catch(e){status(String(e.message||e))}finally{busy=false;$("homes").disabled=false}};
+
+$("scouts").onclick=()=>chrome.tabs.create({url:chrome.runtime.getURL("scout.html")});
