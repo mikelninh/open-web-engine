@@ -2,26 +2,60 @@
 
 **Learn once. Act again.**
 
-An experimental open-source, self-hostable web execution engine with verified workflow memory, replay and repair. Target: a credible alternative to TinyFish, measured on reproducible tasks.
+An experimental MIT-licensed, self-hostable web execution engine with verified workflow memory, replay and repair. Target: a credible alternative to TinyFish, measured on reproducible tasks.
 
-## Repository status
+## Evidence
 
-This is the public bootstrap, not the complete release candidate. The existing Books100 release archive and Git bundle remain separate; import the tested source before enabling an engine deployment. No live agent score or production-readiness claim is made here.
+| Experiment | Fresh success | Verified replay |
+|---|---:|---:|
+| [Deterministic public browser baseline](https://github.com/mikelninh/open-web-engine/actions/runs/46651226667) | 100/100 | Not measured |
+| [Qwen2.5 0.5B link selection](https://github.com/mikelninh/open-web-engine/actions/runs/46652884430) | 4/10 | 4/4, zero model calls |
+| [Qwen2.5 1.5B link selection](https://github.com/mikelninh/open-web-engine/actions/runs/46653447542) | 16/20 | 16/16, zero model calls |
 
-## Evidence gates
+The larger model solved 9/10 original cases and 7/10 additional cases. Both model workflows correctly failed their all-cases-pass gates. These are narrow, contract-assisted navigation tests on Books to Scrape, not a general-purpose autonomous-agent benchmark or a matched TinyFish comparison.
 
-1. Network-enabled browser and HTTP smoke tests.
-2. Import the existing Python engine and run its complete regression suite.
-3. Execute Books100 using a real model and independently grade results, including URL evidence.
-4. Evaluate on diverse public websites, compare cold and warm runs, and compare with TinyFish on matched tasks.
-5. Audit security, resource budgets and browser isolation before public service deployment.
+[Evidence ledger](docs/live-baseline-results.md) · [Cloud regression run](https://github.com/mikelninh/open-web-engine/actions/runs/46654505373) · [Release gate tracker](https://github.com/mikelninh/open-web-engine/issues/1)
+
+## Run privately
+
+Python 3.12 recommended.
+
+```bash
+git clone https://github.com/mikelninh/open-web-engine.git
+cd open-web-engine
+pip install -r requirements.txt
+playwright install chromium
+OWE_ENABLE_LAB=1 uvicorn owe.api:app --host 127.0.0.1 --port 8000
+```
+
+Open http://127.0.0.1:8000. Select Run offline lab, repeat, then Change lab DOM. The standalone learning lab is also in public/index.html. For Windows PowerShell, set the environment variable with `$env:OWE_ENABLE_LAB="1"` before launching Uvicorn.
+
+For public-web runs, set the explicit origin allowlist (including port), e.g. `OWE_ALLOWED_ORIGINS=https://books.toscrape.com:443`. To enable model-backed planning, configure `OWE_LLM_URL`, `OWE_LLM_MODEL`, and `OWE_LLM_KEY` locally. Never commit credentials. Search requires a configured SearXNG instance.
+
+For Docker, set configuration in an untracked .env file and run `docker compose up --build`; the provided compose file binds the service to localhost. Do not expose it publicly.
+
+## Reproduce
+
+```bash
+python -m pytest -q
+python -m benchmarks.live_baseline
+python -m benchmarks.live_fetch --require-pass
+python -m benchmarks.books100 --limit 100 --require-pass
+python -m benchmarks.transfer_suite --workers 3 --require-pass
+```
+
+The Books100 command above performs reference preflight only; model calls require explicit --execute and a configured model endpoint. The CPU model experiments are separate GitHub Actions workflows; no paid inference API is used by those workflows.
+
+## Status
+
+The runtime, original regression tests, frozen Books100 corpus, container configuration, and standalone playground have been imported from the previous release archive (31 critical files verified byte-for-byte using Git blob IDs). Historical raw fixture artifacts and all prior prose documentation are not yet imported. Security review, broad autonomous benchmarks, multi-tenant isolation, persistent hosted deployment and matched TinyFish agent evaluation are still outstanding.
 
 ## Development principles
 
 - Store verified actions, not memorised answers.
 - Recheck results on every replay.
 - Fail closed on unsafe or ambiguous operations.
-- Separate controlled fixtures, live deterministic baselines and autonomous agent results.
+- Distinguish deterministic, contract-assisted and general autonomous results.
 - Never count a blocked or unexecuted case as successful.
 
-MIT licence. Experimental; do not expose an unrestricted browser endpoint publicly.
+MIT licence. Experimental single-operator software; do not expose an unrestricted browser endpoint publicly.
