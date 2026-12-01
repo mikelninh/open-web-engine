@@ -1,0 +1,35 @@
+name: Public Scout launch smoke
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/scout-public-smoke.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check published page
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location --max-time 25 https://mikelninh.github.io/open-web-scout/ -o /tmp/scout.html
+          grep -q 'A little less' /tmp/scout.html
+          grep -q 'id="homefile"' /tmp/scout.html
+          grep -q 'id="jobsearch"' /tmp/scout.html
+          grep -q 'id="comparehome"' /tmp/scout.html
+          echo 'PUBLIC SCOUT PAGE PASS'
+      - name: Check real public job feed
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location --max-time 30 --header 'Origin: https://mikelninh.github.io' --dump-header /tmp/job-headers.txt https://www.arbeitnow.com/api/job-board-api -o /tmp/jobs.json
+          python - <<'PY'
+          import json, datetime
+          data=json.load(open('/tmp/jobs.json'))['data']
+          berlin=[x for x in data if 'berlin' in str(x.get('location','')).casefold() and x.get('title') and str(x.get('url','')).startswith('https://')]
+          cors=[s.strip() for s in open('/tmp/job-headers.txt') if s.lower().startswith('access-control-allow-origin:')]
+          print(json.dumps({'feed_records':len(data),'berlin_candidates':len(berlin),'cors':cors,'checked_at':datetime.datetime.now(datetime.timezone.utc).isoformat()}))
+          assert data and berlin, 'No Berlin candidates in first feed page'
+          assert any(s.split(':',1)[1].strip() in ('*','https://mikelninh.github.io') for s in cors), 'Browser cross-origin fetch not confirmed'
+          PY
