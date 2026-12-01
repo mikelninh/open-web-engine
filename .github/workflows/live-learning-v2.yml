@@ -1,0 +1,31 @@
+name: Model capacity and held-out navigation
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'benchmarks/live_learning_v2.py'
+      - '.github/workflows/live-learning-v2.yml'
+permissions:
+  contents: read
+jobs:
+  learning:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - run: playwright install --with-deps chromium
+      - name: Install CPU inference dependencies
+        run: |
+          pip install 'torch>=2.6,<3' --index-url https://download.pytorch.org/whl/cpu
+          pip install 'transformers>=4.49,<5'
+      - name: Run 20 live cold and warm tasks
+        run: python -m benchmarks.live_learning_v2
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: live-learning-v2-results
+          path: live-learning-v2.json
