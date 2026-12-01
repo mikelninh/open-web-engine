@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+[project]
+name = "open-web-engine"
+version = "1.0.0rc2"
+description = "Experimental verified browser workflow engine"
+requires-python = ">=3.10"
+license = {text = "MIT"}
+dynamic = ["dependencies"]
+[tool.setuptools.dynamic]
+dependencies = {file = ["requirements.txt"]}
+[tool.setuptools.packages.find]
+include = ["owe*", "benchmarks*"]
+[tool.setuptools.package-data]
+owe = ["dashboard.html"]
+[project.optional-dependencies]
+mcp = ["mcp>=1.9,<2"]

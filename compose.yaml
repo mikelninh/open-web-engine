@@ -1,0 +1,21 @@
+services:
+  engine:
+    build: .
+    ports: ["127.0.0.1:8000:8000"]
+    environment:
+      OWE_ALLOWED_ORIGINS: ${OWE_ALLOWED_ORIGINS:-}
+      OWE_SEARXNG_URL: ${OWE_SEARXNG_URL:-}
+      OWE_LLM_URL: ${OWE_LLM_URL:-}
+      OWE_LLM_MODEL: ${OWE_LLM_MODEL:-}
+      OWE_LLM_KEY: ${OWE_LLM_KEY:-}
+      OWE_API_KEY: ${OWE_API_KEY:-}
+      OWE_WORKERS: ${OWE_WORKERS:-2}
+      OWE_ENABLE_LAB: ${OWE_ENABLE_LAB:-1}
+    volumes: ["owe-data:/app/data"]
+    init: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 512
+    mem_limit: 2g
+volumes:
+  owe-data:
