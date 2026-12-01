@@ -53,7 +53,7 @@ def test_housing_capture_fixture():
     code=(ROOT/"extension/housing.js").read_text().replace("export function ","function ")
     with sync_playwright() as p:
         b=p.chromium.launch();page=b.new_page()
-        page.route(SOURCE,lambda route:route.fulfill(content_type="text/html",body="""<main><article><h3>2 Zimmer ohne WBS</h3><p>13593 Berlin/Spandau</p><p>Fläche 2 Zimmer 62,36 m²</p><p>Gesamtmiete ab 902,65€</p><a href="/detail/one">Mietangebot ansehen</a></article><article><h3>WBS 180</h3><p>Fläche 3 Zimmer 70,00 m²</p><p>Gesamtmiete ab 1.019,98€</p><a href="/detail/two">Mietangebot ansehen</a></article><article><h3>Unknown rent</h3><a href="/detail/three">Mietangebot ansehen</a></article></main>"""))
+        page.route(SOURCE,lambda route:route.fulfill(content_type="text/html; charset=utf-8",body="""<main><article><h3>2 Zimmer ohne WBS</h3><p>13593 Berlin/Spandau</p><p>Fläche 2 Zimmer 62,36 m²</p><p>Gesamtmiete ab 902,65€</p><a href="/detail/one">Mietangebot ansehen</a></article><article><h3>WBS 180</h3><p>Fläche 3 Zimmer 70,00 m²</p><p>Gesamtmiete ab 1.019,98€</p><a href="/detail/two">Mietangebot ansehen</a></article><article><h3>Unknown rent</h3><a href="/detail/three">Mietangebot ansehen</a></article></main>"""))
         page.goto(SOURCE)
         result=page.evaluate(code+";captureHomes()")
         assert result["observedLinks"]==3 and result["rejected"]==1
