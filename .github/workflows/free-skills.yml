@@ -1,0 +1,32 @@
+name: Free browser skills pilot
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'extension/**'
+      - 'tests/test_extension*'
+      - 'tests/extension.test.mjs'
+      - '.github/workflows/free-skills.yml'
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/extension.test.mjs
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install 'pytest>=8,<10' 'playwright>=1.48,<2'
+      - run: playwright install --with-deps chromium
+      - run: python -m pytest -q tests/test_extension.py
+      - run: cd extension && zip -r ../openweb-free-skills.zip .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: openweb-free-skills
+          path: openweb-free-skills.zip
