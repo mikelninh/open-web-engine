@@ -18,3 +18,7 @@ Pilot with Christopher: use one approved site and one existing human audit. Free
 ## Repeat on demand
 
 The public sample has run once. Further public sample workflow runs require explicit owner approval via the `authorised` dispatch input. For a compatible regression report, supply the previous run ID in `baseline_run_id`; the workflow downloads its own retained artifact and compares the two. For private client projects, use a private repository and an owner-approved schedule. A missing target or HTTP 403 is not evidence that a broken link was fixed.
+
+## Release gate
+
+Run `python -m guardian.gate previous.json candidate.json --out gate.json`. Exit 1 blocks new or changed high-impact findings; exit 2 requests human review for incomplete coverage/errors; exit 0 means no observed new high-impact regression, not compliance certification. The controlled `guardian.release_proof` reproduces the observed shared-menu problem with synthetic HTML and verifies the proposed accessible-name correction and a deliberate regression. It never visits the client's site.
