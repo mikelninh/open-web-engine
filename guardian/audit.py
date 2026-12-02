@@ -75,7 +75,14 @@ def compare(old,new):
     if old["profile"]!=new["profile"]:raise ValueError("Incompatible baseline: scope, version and rules must match")
     a={x["id"]:x for x in old["findings"]};b={x["id"]:x for x in new["findings"]}
     # A missing finding is not fixed if its exact check was not observed on both runs.
-    covered=set(new["coverage"]) & set(old["coverage"])
+    def comparable_coverage(r):
+        coverage=set(r["coverage"])
+        pages=r.get("pages")
+        # A failed or unknown target cannot establish that an old broken link recovered.
+        if pages is not None and (len(pages)!=len(r["profile"]["urls"]) or any(p.get("http_status") not in (200,404,410) for p in pages)):
+            coverage={x for x in coverage if not x.endswith("|sampled-broken-link")}
+        return coverage
+    covered=comparable_coverage(new) & comparable_coverage(old)
     observed=lambda x:((x["url"]+"|"+x["viewport"]+"|"+x["rule"]) in covered)
     return {"new":[x for k,x in b.items() if k not in a and observed(x)],
         "changed":[x for k,x in b.items() if k in a and observed(x) and (x["evidence"],x["targets"],x["level"])!=(a[k]["evidence"],a[k]["targets"],a[k]["level"])],

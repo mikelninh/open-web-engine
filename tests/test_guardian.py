@@ -27,3 +27,12 @@ def test_export(tmp_path):
     write_report(r,tmp_path/"index.html");write_csv(r,tmp_path/"tickets.csv")
     assert "&lt;script&gt;" in (tmp_path/"index.html").read_text()
     assert f["id"] in (tmp_path/"tickets.csv").read_text(encoding="utf-8-sig")
+
+def test_link_recovery_requires_target_observation():
+    f=make(rule="sampled-broken-link")
+    coverage=["https://example.com/|desktop|sampled-broken-link"]
+    old=report([f],coverage);old["pages"]=[{"http_status":404}]
+    new=report([],coverage);new["pages"]=[{"http_status":403}]
+    assert compare(old,new)["uncomparable"]==[f]
+    new["pages"]=[{"http_status":200}]
+    assert compare(old,new)["not_observed_again"]==[f]

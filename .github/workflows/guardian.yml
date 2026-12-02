@@ -1,15 +1,22 @@
 name: Guardian public quality pilot
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - 'guardian/**'
-      - 'tests/test_guardian.py'
-      - '.github/workflows/guardian.yml'
+    inputs:
+      baseline_run_id:
+        description: 'Optional prior Guardian workflow run ID (same scope)'
+        type: string
+        required: false
+      authorised:
+        description: 'Site owner approved this repeat audit'
+        type: boolean
+        default: false
+        required: true
 permissions:
   contents: read
+  actions: read
 jobs:
   quality:
+    if: inputs.authorised
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
@@ -25,7 +32,19 @@ jobs:
       - run: python -m pytest -q tests/test_guardian.py
       - run: playwright install --with-deps chromium
       - name: Run bounded public sample
-        run: python -m guardian.audit --config guardian/brettingham.json --axe /tmp/guardian-axe/node_modules/axe-core/axe.min.js
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASELINE_RUN: ${{ inputs.baseline_run_id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          args=()
+          if [[ -n "$BASELINE_RUN" ]]; then
+            [[ "$BASELINE_RUN" =~ ^[0-9]+$ ]]
+            gh run download "$BASELINE_RUN" -n guardian-quality-report -D /tmp/guardian-baseline
+            args+=(--baseline /tmp/guardian-baseline/report.json)
+          fi
+          python -m guardian.audit --config guardian/brettingham.json --axe /tmp/guardian-axe/node_modules/axe-core/axe.min.js "${args[@]}"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
