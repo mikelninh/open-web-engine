@@ -1,0 +1,31 @@
+name: Guardian usefulness comparison (offline)
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'guardian/journeys.py'
+      - 'guardian/utility_proof.py'
+      - '.github/workflows/guardian-utility.yml'
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: pip install 'playwright>=1.48,<2'
+      - run: npm install --prefix /tmp/guardian-axe --ignore-scripts --no-audit --no-fund axe-core@4.10.3
+      - run: playwright install --with-deps chromium
+      - run: python -m guardian.utility_proof --axe /tmp/guardian-axe/node_modules/axe-core/axe.min.js
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: guardian-utility-proof
+          path: guardian-utility.json
